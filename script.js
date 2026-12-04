@@ -1,98 +1,149 @@
 async function converter() {
 
-    const arquivo =
-        document.getElementById('arquivo').files[0];
+    const arquivo = document.getElementById('arquivo').files[0];
 
-    if (!arquivo) return;
+    if (!arquivo) {
+        return;
+    }
 
-    const status =
-        document.getElementById('status');
+    const status = document.getElementById('status');
 
     status.innerText = 'Lendo arquivo...';
 
-    const texto =
-        await arquivo.text();
+    try {
 
-    const linhas =
-        texto.split(/\r?\n/);
+        const texto = await arquivo.text();
 
-    let entidades = '';
+        const linhas = texto.split(/\r?\n/);
 
-    for (let linha of linhas) {
+        let entidades = '';
 
-        linha = linha.trim();
+        // Ignora o cabeçalho
+        for (let i = 1; i < linhas.length; i++) {
 
-        if (!linha) continue;
+            let linha = linhas[i].trim();
 
-        const cols =
-            linha.split('\t');
+            if (!linha) continue;
 
-        if (cols.length < 5) continue;
+            const cols = linha.split('\t');
 
-        const nome = cols[0];
+            if (cols.length < 5) continue;
 
-        const y =
-            parseFloat(cols[1]);
+            const nome = cols[0].trim();
 
-        const x =
-            parseFloat(cols[2]);
+            const y = parseFloat(cols[1]);
+            const x = parseFloat(cols[2]);
 
-        const codigo = cols[4];
+            const codigo = cols[4].trim();
 
-        if (isNaN(x) || isNaN(y))
-            continue;
+            if (isNaN(x) || isNaN(y)) continue;
 
-        entidades += criarCirculo(
-            x,
-            y,
-            0.05
-        );
+            const camada = obterCamada(codigo);
 
-        entidades += criarTexto(
-            `${nome} | ${codigo}`,
-            x + 0.20,
-            y,
-            0.30
-        );
-    }
+            entidades += criarCirculo(
+                x,
+                y,
+                0.20,
+                camada
+            );
 
-    const dxf =
-        gerarDXF(entidades);
+            entidades += criarTexto(
+                `${nome} | ${codigo}`,
+                x + 0.50,
+                y,
+                1.0,
+                camada
+            );
+        }
 
-    const blob =
-        new Blob(
+        const dxf = gerarDXF(entidades);
+
+        const blob = new Blob(
             [dxf],
             {
                 type: 'application/dxf'
             }
         );
 
-    const url =
-        URL.createObjectURL(blob);
+        const url = URL.createObjectURL(blob);
 
-    const a =
-        document.createElement('a');
+        const link = document.createElement('a');
 
-    a.href = url;
-    a.download = 'planta.dxf';
+        link.href = url;
+        link.download = 'planta.dxf';
 
-    document.body.appendChild(a);
+        document.body.appendChild(link);
 
-    a.click();
+        link.click();
 
-    a.remove();
+        document.body.removeChild(link);
 
-    status.innerText =
-        'Arquivo criado com sucesso.';
+        URL.revokeObjectURL(url);
+
+        status.innerText = 'DXF gerado com sucesso.';
+
+    }
+    catch (erro) {
+
+        console.error(erro);
+
+        status.innerText =
+            'Erro ao processar o arquivo.';
+    }
 }
 
-function criarCirculo(x, y, raio){
+function obterCamada(codigo) {
+
+    codigo = codigo.toLowerCase();
+
+    if (codigo.includes('guia'))
+        return 'GUIA';
+
+    if (codigo.includes('pv'))
+        return 'PV';
+
+    if (codigo.includes('pluv'))
+        return 'PLUVIAL';
+
+    if (codigo.includes('bl'))
+        return 'BL';
+
+    if (codigo.includes('gas'))
+        return 'GAS';
+
+    if (codigo.includes('hidrante'))
+        return 'HIDRANTE';
+
+    if (codigo.includes('telecom'))
+        return 'TELECOM';
+
+    if (codigo.includes('galeria'))
+        return 'GALERIA';
+
+    if (codigo.includes('agua'))
+        return 'AGUA';
+
+    if (codigo.includes('esg'))
+        return 'ESGOTO';
+
+    if (codigo.includes('elet'))
+        return 'ELETRICA';
+
+    return 'OUTROS';
+}
+
+function criarCirculo(
+    x,
+    y,
+    raio,
+    camada
+) {
 
     return `
 0
 CIRCLE
 8
-PONTOS_GPS
+${camada}
 10
 ${x}
 20
@@ -104,47 +155,16 @@ ${raio}
 `;
 }
 
-function criarTexto(texto, x, y, altura){
+function criarTexto(
+    texto,
+    x,
+    y,
+    altura,
+    camada
+) {
 
     return `
 0
 TEXT
 8
-INFO_GPS
-10
-${x}
-20
-${y}
-30
-0
-40
-${altura}
-1
-${texto}
-`;
-}
-
-function gerarDXF(entidades){
-
-return `0
-SECTION
-2
-HEADER
-0
-ENDSEC
-0
-SECTION
-2
-TABLES
-0
-ENDSEC
-0
-SECTION
-2
-ENTITIES
-${entidades}
-0
-ENDSEC
-0
-EOF`;
-}
+${camada}
