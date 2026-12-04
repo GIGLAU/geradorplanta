@@ -1,0 +1,36 @@
+body{
+    margin:0;
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:#f5f5f5;
+    font-family:Arial, sans-serif;
+}
+
+.container{
+    text-align:center;
+}
+
+.botao{
+    display:inline-block;
+    padding:15px 30px;
+    background:#0078d4;
+    color:white;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:18px;
+}
+
+.botao:hover{
+    background:#005fa3;
+}
+
+#arquivo{
+    display:none;
+}
+
+#status{
+    margin-top:20px;
+    color:#444;
+}
