@@ -1,58 +1,51 @@
 async function converter() {
 
     const arquivo =
-        document.getElementById('arquivo').files[0];
+        document.getElementById("arquivo").files[0];
 
     if (!arquivo) return;
 
     const status =
-        document.getElementById('status');
+        document.getElementById("status");
 
-    status.innerHTML = "Processando arquivo...";
+    status.innerText =
+        "Gerando arquivo...";
 
-    const formData = new FormData();
+    const formData =
+        new FormData();
 
-    formData.append("arquivo", arquivo);
+    formData.append(
+        "arquivo",
+        arquivo
+    );
 
-    try {
-
-        const resposta = await fetch(
-            "https://sua-api.onrender.com/converter",
+    const resposta =
+        await fetch(
+            "https://SUA-API.onrender.com/converter",
             {
                 method: "POST",
                 body: formData
             }
         );
 
-        if (!resposta.ok) {
-            throw new Error();
-        }
+    const blob =
+        await resposta.blob();
 
-        const blob = await resposta.blob();
+    const link =
+        document.createElement("a");
 
-        const url =
-            window.URL.createObjectURL(blob);
+    link.href =
+        URL.createObjectURL(blob);
 
-        const link =
-            document.createElement("a");
+    link.download =
+        "planta.dxf";
 
-        link.href = url;
-        link.download = "resultado.dwg";
+    document.body.appendChild(link);
 
-        document.body.appendChild(link);
+    link.click();
 
-        link.click();
+    link.remove();
 
-        link.remove();
-
-        status.innerHTML =
-            "Conversão concluída.";
-
-    }
-    catch {
-
-        status.innerHTML =
-            "Erro ao processar o arquivo.";
-
-    }
+    status.innerText =
+        "Arquivo gerado.";
 }
